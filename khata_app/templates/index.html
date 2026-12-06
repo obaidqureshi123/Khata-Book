@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>Khata Book</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <!-- Offline Screen with Retry -->
+  <div id="offline-banner" class="offline-screen hidden" role="alert" aria-live="assertive">
+    <div class="offline-card">
+      <h2 data-i18n="offline_title">No Internet Connection</h2>
+      <p data-i18n="offline_msg">Internet connection required. You appear to be offline.</p>
+      <button type="button" id="offline-retry-btn" class="btn btn-primary btn-lg" data-i18n="retry_btn">Retry</button>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" id="menu-toggle-btn" class="menu-toggle-btn hidden" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand-mark" aria-hidden="true">KB</div>
+      <div style="min-width:0;">
+        <h1 id="header-shop-name" class="brand-title" data-i18n="app_title">Khata Book</h1>
+        <div class="topbar-date">
+          <span data-i18n="today_label">Today:</span>
+          <strong id="header-today-date">—</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="lang-toggle-btn" class="btn btn-outline btn-sm">اردو</button>
+      <button type="button" id="logout-btn" class="btn btn-danger-outline btn-sm hidden" data-i18n="logout_btn">Logout</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- AUTH VIEW -->
+  <section id="auth-view" class="auth-section">
+    <div class="card">
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="auth-tab active" data-i18n="login_tab">Sign In</button>
+        <button type="button" id="tab-register" class="auth-tab" data-i18n="register_tab">Register Shop</button>
+      </div>
+
+      <div id="auth-error" class="alert-box alert-error hidden"></div>
+
+      <form id="login-form">
+        <div class="field-group">
+          <label for="login-username" data-i18n="username_label">Username</label>
+          <input id="login-username" type="text" required autocomplete="username" data-i18n-placeholder="username_ph" placeholder="e.g. alnoor_traders" />
+        </div>
+        <div class="field-group">
+          <label for="login-password" data-i18n="password_label">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" data-i18n-placeholder="password_ph" placeholder="Enter password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" data-i18n="login_btn">Sign In</button>
+      </form>
+
+      <form id="register-form" class="hidden">
+        <div class="field-group">
+          <label for="reg-shop-name" data-i18n="shop_name_label">Shop Name</label>
+          <input id="reg-shop-name" type="text" required data-i18n-placeholder="shop_name_ph" placeholder="e.g. Al-Noor Traders" />
+        </div>
+        <div class="field-group">
+          <label for="reg-owner-name" data-i18n="owner_name_label">Owner Name</label>
+          <input id="reg-owner-name" type="text" required data-i18n-placeholder="owner_name_ph" placeholder="e.g. Haji Muhammad Aslam" />
+        </div>
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="reg-city" data-i18n="city_label">City</label>
+            <input id="reg-city" type="text" data-i18n-placeholder="city_ph" placeholder="e.g. Lahore" />
+          </div>
+          <div class="field-group">
+            <label for="reg-phone" data-i18n="phone_label">Phone Number</label>
+            <input id="reg-phone" type="tel" data-i18n-placeholder="phone_ph" placeholder="0300-1234567" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="reg-username" data-i18n="username_label">Username</label>
+          <input id="reg-username" type="text" required autocomplete="username" data-i18n-placeholder="username_ph" placeholder="e.g. alnoor_traders" />
+        </div>
+        <div class="field-group">
+          <label for="reg-password" data-i18n="password_label">Password</label>
+          <input id="reg-password" type="password" required minlength="6" autocomplete="new-password" data-i18n-placeholder="password_min_ph" placeholder="Minimum 6 characters" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" data-i18n="register_btn">Create Shop Account</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- AUTHENTICATED APP SHELL -->
+  <div id="app-view" class="app-shell hidden">
+    <!-- Closed-Shop Rolling Metal Shutter Overlay -->
+    <div id="shop-shutter-overlay" class="shutter-overlay" aria-hidden="true">
+      <div class="shutter-slats">
+        <div class="shutter-sign-card">
+          <h2 id="shutter-title" class="shutter-title">CLOSED</h2>
+          <p id="shutter-message" class="shutter-message"></p>
+          <p class="muted-text" style="margin:0 0 12px;" data-i18n="shutter_checking">
+            Checking status automatically every 30 seconds...
+          </p>
+
+          <div style="text-align:start;margin-bottom:12px;">
+            <strong style="font-size:0.86rem;" data-i18n="messages_card_title">Message Supreme Admin</strong>
+            <div id="shutter-message-thread" class="message-thread" style="max-height:150px;margin-top:6px;"></div>
+            <form id="shutter-message-form" class="smart-input-row">
+              <input id="shutter-message-input" type="text" data-i18n-placeholder="message_ph" placeholder="Write a message to Supreme Admin..." />
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="send_message_btn">Send Message</button>
+            </form>
+          </div>
+
+          <button type="button" id="shutter-logout-btn" class="btn btn-outline btn-block" data-i18n="logout_btn">Logout</button>
+        </div>
+      </div>
+      <div class="shutter-bottom-rail"></div>
+    </div>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Left Side Navbar -->
+    <aside id="side-navbar" class="side-navbar" aria-label="Main Navigation">
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-nav-page="register">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span data-i18n="nav_register">Register</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav-page="today">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span data-i18n="nav_today">Today & Comparison</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav-page="analytics">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span data-i18n="nav_analytics">Analytics & Stock</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav-page="settings">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.13H21a2 2 0 1 1 0 4h-.09c-.63.11-1.14.53-1.4 1.13z"/></svg>
+          <span data-i18n="nav_settings">Settings</span>
+          <span id="shop-unread-badge" class="nav-badge hidden">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-footer">
+        <div id="sidebar-shop-summary" class="muted-text" style="font-size:0.8rem;"></div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-workspace">
+      <div class="workspace-inner">
+        <!-- Readout Player Bar -->
+        <div id="readout-bar" class="card readout-bar hidden">
+          <div style="flex:1;min-width:200px;">
+            <div id="readout-note" class="muted-text hidden" style="font-size:0.78rem;"></div>
+            <div id="readout-text" style="font-weight:600;font-size:0.92rem;"></div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="readout-toggle-btn" class="btn btn-primary btn-sm" data-i18n="readout_stop_btn">Stop</button>
+            <button type="button" id="readout-close-btn" class="btn btn-outline btn-sm" data-i18n="close_btn">Close</button>
+          </div>
+        </div>
+
+        <!-- PAGE 1: REGISTER (Focused View + Red AI Mic + Book Open Animation) -->
+        <section id="page-register" class="register-animate-open">
+          <div class="card">
+            <div class="section-header">
+              <h2 class="section-title" data-i18n="register_page_title">Khata Register</h2>
+              <button type="button" id="sunayein-summary-btn" class="btn btn-outline btn-sm" data-i18n="sunayein_btn">Listen</button>
+            </div>
+
+            <div class="smart-entry-top">
+              <button type="button" id="bol-kar-btn" class="btn btn-ai-mic btn-block">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                <span data-i18n="bol_kar_btn">Bol Kar Likhein</span>
+              </button>
+              <button type="button" id="open-new-entry-btn" class="btn btn-primary btn-lg btn-block" data-i18n="nayi_entry_btn">
+                + New Entry
+              </button>
+            </div>
+
+            <form id="smart-text-form" class="smart-input-row">
+              <input id="smart-entry-text" type="text" data-i18n-placeholder="smart_input_ph" placeholder="Type or speak: e.g. 6 eggs Kamran bhai 650, or 300 add krlo, or Amjad bhai ky 700 udhar" />
+              <button type="submit" id="smart-parse-btn" class="btn btn-outline" data-i18n="smart_parse_btn">Add / Review</button>
+            </form>
+
+            <div id="voice-recorder-panel" class="voice-panel hidden">
+              <div class="voice-panel-row">
+                <div>
+                  <div id="voice-status-text" class="voice-status-title" data-i18n="voice_recording_title">Listening... Speak clearly</div>
+                  <div id="voice-timer" class="voice-timer">00:00 / 01:00</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" id="voice-stop-btn" class="btn btn-primary btn-sm" data-i18n="voice_stop_btn">Stop & Process</button>
+                  <button type="button" id="voice-cancel-btn" class="btn btn-outline btn-sm" data-i18n="voice_cancel_btn">Cancel</button>
+                </div>
+              </div>
+            </div>
+            <div id="voice-inline-error" class="alert-box alert-error hidden" style="margin-top:10px;"></div>
+          </div>
+
+          <!-- Register Search & Filters -->
+          <div class="card">
+            <div class="filter-grid">
+              <div class="field-group" style="margin-bottom:0;">
+                <label for="filter-search" data-i18n="search_party_label">Search</label>
+                <input id="filter-search" type="search" data-i18n-placeholder="search_party_ph" placeholder="Party, item, or serial #" />
+              </div>
+
+              <div class="field-group" style="margin-bottom:0;">
+                <label for="filter-status" data-i18n="status_label">Mode / Status</label>
+                <select id="filter-status">
+                  <option value="All" data-i18n="opt_all">All</option>
+                  <option value="Cash" data-i18n="mode_cash">Cash</option>
+                  <option value="Udhar" data-i18n="status_udhar">Udhar</option>
+                  <option value="Partial" data-i18n="status_partial">Partial</option>
+                  <option value="Settled" data-i18n="status_settled">Settled</option>
+                </select>
+              </div>
+
+              <div class="field-group" style="margin-bottom:0;">
+                <label for="filter-direction" data-i18n="direction_label">Type</label>
+                <select id="filter-direction">
+                  <option value="All" data-i18n="opt_all">All</option>
+                  <option value="LENA" data-i18n="dir_lena_short">Receivable (Lena)</option>
+                  <option value="DENA" data-i18n="dir_dena_short">Payable (Dena)</option>
+                </select>
+              </div>
+
+              <div class="field-group" style="margin-bottom:0;">
+                <label for="filter-date-mode" data-i18n="date_filter_label">Date</label>
+                <select id="filter-date-mode">
+                  <option value="all" data-i18n="date_all">All Dates</option>
+                  <option value="today" data-i18n="date_today">Today</option>
+                  <option value="custom" data-i18n="date_custom">Custom Range</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="custom-date-range" class="field-row-2 hidden" style="margin-top:10px;">
+              <div class="field-group" style="margin-bottom:0;">
+                <label for="filter-date-from" data-i18n="from_date">From</label>
+                <input id="filter-date-from" type="date" />
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label for="filter-date-to" data-i18n="to_date">To</label>
+                <input id="filter-date-to" type="date" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Register Entries List -->
+          <div class="card register-list-card">
+            <div class="register-header-bar">
+              <strong data-i18n="register_page_title">Khata Register</strong>
+              <span id="ledger-count-badge" class="count-badge">0</span>
+            </div>
+
+            <div id="ledger-list" class="ledger-rows"></div>
+            <div id="ledger-empty" class="ledger-empty hidden" data-i18n="no_entries">
+              No entries found yet. Tap the red mic or + New Entry to begin.
+            </div>
+
+            <div id="pagination-bar" class="pagination-bar hidden">
+              <button type="button" id="page-prev-btn" class="btn btn-outline btn-sm" data-i18n="prev_page">Previous</button>
+              <span id="page-info" class="muted-text" style="font-weight:700;">1 / 1</span>
+              <button type="button" id="page-next-btn" class="btn btn-outline btn-sm" data-i18n="next_page">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 2: TODAY'S SALES & YESTERDAY VS TODAY COMPARISON -->
+        <section id="page-today" class="hidden">
+          <div class="card">
+            <div class="section-header">
+              <h2 class="section-title" data-i18n="today_page_title">Today's Sales & Comparison</h2>
+              <span id="today-pkt-date-badge" class="badge badge-cash">—</span>
+            </div>
+            <p class="muted-text" style="margin:0;" data-i18n="pkt_reset_note">
+              Today's counter resets automatically at 12:00 AM PKT. Past days stay saved in history.
+            </p>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label" data-i18n="today_sales_label">Today's Sales (PKT)</div>
+              <div id="kpi-today-sales" class="kpi-value text-lena">Rs. 0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label" data-i18n="today_cash_sales">Cash Sales Today</div>
+              <div id="kpi-today-cash" class="kpi-value">Rs. 0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label" data-i18n="today_udhar_collected">Udhar Collected Today</div>
+              <div id="kpi-today-collected" class="kpi-value">Rs. 0</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="section-title" style="margin-bottom:12px;" data-i18n="yesterday_vs_today_title">Yesterday vs. Today Comparison</h3>
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label" data-i18n="yesterday_sales_label">Yesterday's Sales</div>
+                <div id="cmp-yesterday-sales" class="kpi-value">Rs. 0</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label" data-i18n="today_sales_label">Today's Sales (PKT)</div>
+                <div id="cmp-today-sales" class="kpi-value">Rs. 0</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label" data-i18n="net_diff_label">Net Difference</div>
+                <div id="cmp-net-diff" class="kpi-value">Rs. 0</div>
+              </div>
+            </div>
+            <div class="summary-box" style="margin-bottom:0;">
+              <span data-i18n="today_udhar_given">New Udhar Given Today</span>:
+              <strong id="cmp-udhar-given">Rs. 0</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 3: ANALYTICS & PRODUCT STOCK -->
+        <section id="page-analytics" class="hidden">
+          <div class="card">
+            <div class="section-header">
+              <h2 class="section-title" data-i18n="sales_chart_title">Last 7 Days Sales (PKR)</h2>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="sales-chart-canvas" class="chart-canvas" width="760" height="240"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <h2 class="section-title" data-i18n="stock_title">Product Stock</h2>
+              <span id="low-stock-count-badge" class="badge badge-low-stock hidden">0</span>
+            </div>
+
+            <div id="stock-error" class="alert-box alert-error hidden"></div>
+
+            <form id="stock-add-form" style="margin-bottom:14px;">
+              <div class="field-row-2">
+                <div class="field-group">
+                  <label for="prod-name" data-i18n="stock_name_label">Product Name</label>
+                  <input id="prod-name" type="text" required placeholder="e.g. Atta, Sariya 4 Sootar" />
+                </div>
+                <div class="field-group">
+                  <label for="prod-qty" data-i18n="stock_qty_label">Quantity</label>
+                  <input id="prod-qty" type="number" step="0.01" min="0" required placeholder="100" />
+                </div>
+              </div>
+              <div class="field-row-2">
+                <div class="field-group">
+                  <label for="prod-unit" data-i18n="stock_unit_label">Unit</label>
+                  <input id="prod-unit" type="text" value="kilo" required placeholder="kilo, pcs, bag" />
+                </div>
+                <div class="field-group">
+                  <label for="prod-threshold" data-i18n="stock_threshold_label">Low-Stock Alert At</label>
+                  <input id="prod-threshold" type="number" step="0.01" min="0" value="10" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" data-i18n="stock_add_btn">Add Product</button>
+            </form>
+
+            <div id="stock-list"></div>
+            <div id="stock-empty" class="ledger-empty hidden" data-i18n="stock_empty">
+              No products added yet. Add your first product above.
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 4: SETTINGS & MESSAGES -->
+        <section id="page-settings" class="hidden">
+          <div class="card">
+            <h2 class="section-title" style="margin-bottom:12px;" data-i18n="profile_card_title">Shop Profile</h2>
+            <div id="profile-error" class="alert-box alert-error hidden"></div>
+            <form id="profile-form">
+              <div class="field-row-2">
+                <div class="field-group">
+                  <label for="prof-owner-name" data-i18n="owner_name_label">Owner Name</label>
+                  <input id="prof-owner-name" type="text" required />
+                </div>
+                <div class="field-group">
+                  <label for="prof-shop-name" data-i18n="shop_name_label">Shop Name</label>
+                  <input id="prof-shop-name" type="text" required />
+                </div>
+              </div>
+              <div class="field-row-2">
+                <div class="field-group">
+                  <label for="prof-city" data-i18n="city_label">City</label>
+                  <input id="prof-city" type="text" />
+                </div>
+                <div class="field-group">
+                  <label for="prof-phone" data-i18n="phone_label">Phone Number</label>
+                  <input id="prof-phone" type="tel" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" data-i18n="save_profile_btn">Save Profile</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" data-i18n="language_card_title">App Language</h2>
+                <p class="muted-text" style="margin:2px 0 0;" data-i18n="language_desc">Switch between English (LTR) and Urdu (RTL).</p>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" id="set-lang-en" class="btn btn-outline btn-sm">English</button>
+                <button type="button" id="set-lang-ur" class="btn btn-outline btn-sm">اردو</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title" style="margin-bottom:10px;" data-i18n="messages_card_title">Message Supreme Admin</h2>
+            <div id="settings-message-thread" class="message-thread"></div>
+            <form id="settings-message-form" class="smart-input-row">
+              <input id="settings-message-input" type="text" data-i18n-placeholder="message_ph" placeholder="Write a message to Supreme Admin..." />
+              <button type="submit" class="btn btn-primary" data-i18n="send_message_btn">Send Message</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: New / Edit Entry -->
+  <div id="entry-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card card">
+      <div class="modal-header">
+        <h3 id="entry-modal-title" data-i18n="new_entry_modal_title">New Ledger Entry</h3>
+        <button type="button" class="icon-close" data-close-modal="entry-modal" aria-label="Close">&times;</button>
+      </div>
+      <div id="entry-modal-error" class="alert-box alert-error hidden"></div>
+      <form id="entry-modal-form">
+        <input type="hidden" id="entry-edit-id" value="" />
+
+        <div class="field-group">
+          <div class="label-with-action">
+            <label for="entry-party-id" data-i18n="party_label">Party</label>
+            <button type="button" id="toggle-inline-party" class="link-btn" data-i18n="inline_new_party">+ New Party</button>
+          </div>
+          <select id="entry-party-id">
+            <option value="" data-i18n="select_party_opt">No Party (Cash Sale)</option>
+          </select>
+        </div>
+
+        <div id="inline-party-box" class="summary-box hidden">
+          <div class="field-row-2">
+            <input id="inline-party-name" type="text" data-i18n-placeholder="party_name_ph" placeholder="Party name" />
+            <input id="inline-party-phone" type="tel" data-i18n-placeholder="phone_ph" placeholder="0300-1234567" />
+          </div>
+          <button type="button" id="save-inline-party-btn" class="btn btn-outline btn-sm" style="margin-top:8px;" data-i18n="save_party_btn">Save Party</button>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="entry-mode" data-i18n="mode_label">Payment Mode</label>
+            <select id="entry-mode">
+              <option value="Cash" data-i18n="mode_cash">Cash</option>
+              <option value="Udhar" selected data-i18n="mode_udhar">Udhar</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="entry-date" data-i18n="date_label">Date *</label>
+            <input id="entry-date" type="date" required />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label data-i18n="direction_label">Type</label>
+          <div class="direction-toggle" id="modal-direction-group">
+            <button type="button" class="dir-pill dir-lena" data-dir="LENA" data-i18n="dir_lena_full">Customer Owes (Lena)</button>
+            <button type="button" class="dir-pill dir-dena" data-dir="DENA" data-i18n="dir_dena_full">We Owe (Dena)</button>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="entry-amount" data-i18n="amount_label">Amount (PKR) *</label>
+            <input id="entry-amount" type="text" required data-i18n-placeholder="amount_ph" placeholder="e.g. 650 or 2 lakh" />
+          </div>
+          <div class="field-group">
+            <label for="entry-qty" data-i18n="qty_label">Quantity</label>
+            <input id="entry-qty" type="text" data-i18n-placeholder="qty_ph" placeholder="e.g. 6, 100 kilo" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="entry-title" data-i18n="title_label">Item / Title</label>
+          <input id="entry-title" type="text" data-i18n-placeholder="title_ph" placeholder="e.g. Eggs, Sariya 4 Sootar" />
+        </div>
+
+        <div class="field-group">
+          <label for="entry-description" data-i18n="desc_label">Notes</label>
+          <textarea id="entry-description" rows="2" data-i18n-placeholder="desc_ph" placeholder="Optional details"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="entry-modal" data-i18n="cancel_btn">Cancel</button>
+          <button type="submit" class="btn btn-primary" data-i18n="save_entry_btn">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Payment -->
+  <div id="payment-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card card">
+      <div class="modal-header">
+        <h3 data-i18n="payment_modal_title">Record Payment</h3>
+        <button type="button" class="icon-close" data-close-modal="payment-modal" aria-label="Close">&times;</button>
+      </div>
+      <div id="payment-entry-summary" class="summary-box"></div>
+      <div id="payment-modal-error" class="alert-box alert-error hidden"></div>
+      <form id="payment-modal-form">
+        <input type="hidden" id="payment-entry-id" value="" />
+        <div class="field-row-2">
+          <div class="field-group">
+            <div class="label-with-action">
+              <label for="payment-amount" data-i18n="payment_amount_label">Payment Amount *</label>
+              <button type="button" id="pay-full-btn" class="link-btn" data-i18n="pay_full_btn">Full Balance</button>
+            </div>
+            <input id="payment-amount" type="text" required data-i18n-placeholder="amount_ph" placeholder="e.g. 10,000" />
+          </div>
+          <div class="field-group">
+            <label for="payment-date" data-i18n="date_label">Date *</label>
+            <input id="payment-date" type="date" required />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="payment-note" data-i18n="payment_note_label">Note (Cash / JazzCash / Bank)</label>
+          <input id="payment-note" type="text" data-i18n-placeholder="payment_note_ph" placeholder="Optional payment note" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="payment-modal" data-i18n="cancel_btn">Cancel</button>
+          <button type="submit" class="btn btn-primary" data-i18n="save_payment_btn">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Entry History -->
+  <div id="history-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card card modal-wide">
+      <div class="modal-header">
+        <h3 data-i18n="history_modal_title">Payments & Edit History</h3>
+        <button type="button" class="icon-close" data-close-modal="history-modal" aria-label="Close">&times;</button>
+      </div>
+      <div id="history-content"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="history-modal" data-i18n="close_btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Delete Confirmation -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card card">
+      <div class="modal-header">
+        <h3 data-i18n="delete_confirm_title">Confirm Delete</h3>
+        <button type="button" class="icon-close" data-close-modal="delete-modal" aria-label="Close">&times;</button>
+      </div>
+      <p id="delete-confirm-text" style="margin:6px 0 12px;"></p>
+      <div id="delete-modal-error" class="alert-box alert-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="delete-modal" data-i18n="cancel_btn">Cancel</button>
+        <button type="button" id="confirm-delete-btn" class="btn btn-danger" data-i18n="confirm_delete_btn">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Voice / Smart Preview & Confirm -->
+  <div id="voice-preview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card card modal-wide">
+      <div class="modal-header">
+        <h3 data-i18n="voice_preview_title">Review Entries Before Saving</h3>
+        <button type="button" class="icon-close" data-close-modal="voice-preview-modal" aria-label="Close">&times;</button>
+      </div>
+      <div id="voice-transcript-box" class="summary-box"></div>
+      <div id="voice-preview-error" class="alert-box alert-error hidden"></div>
+      <div id="voice-preview-items"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="voice-preview-modal" data-i18n="cancel_btn">Cancel</button>
+        <button type="button" id="voice-confirm-btn" class="btn btn-primary" data-i18n="voice_confirm_btn">Confirm & Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/voice.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

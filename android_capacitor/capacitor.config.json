@@ -1,0 +1,15 @@
+{
+  "appId": "com.khatabook.app",
+  "appName": "Khata Book",
+  "webDir": "www",
+  "server": {
+    "url": "https://YOUR-KHATA-SERVER.onrender.com",
+    "cleartext": false,
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

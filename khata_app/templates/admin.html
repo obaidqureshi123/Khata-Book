@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>Khata Book — Supreme Admin</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <div id="offline-banner" class="offline-screen hidden" role="alert" aria-live="assertive">
+    <div class="offline-card">
+      <h2 data-i18n="offline_title">No Internet Connection</h2>
+      <p data-i18n="offline_msg">Internet connection required. You appear to be offline.</p>
+      <button type="button" id="offline-retry-btn" class="btn btn-primary btn-lg" data-i18n="retry_btn">Retry</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" id="admin-menu-toggle" class="menu-toggle-btn hidden" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand-mark" aria-hidden="true">SA</div>
+      <div>
+        <h1 class="brand-title" data-i18n="admin_title">Supreme Admin</h1>
+        <div class="topbar-date">
+          <span data-i18n="admin_subtitle">Subscriptions & Shop Control</span> ·
+          <strong id="admin-today-date">—</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="lang-toggle-btn" class="btn btn-outline btn-sm">اردو</button>
+      <button type="button" id="admin-logout-btn" class="btn btn-danger-outline btn-sm hidden" data-i18n="logout_btn">Logout</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  {% if forbidden %}
+  <section class="auth-section">
+    <div class="card">
+      <div class="alert-box alert-error" data-i18n="admin_forbidden_msg">
+        Access denied. Normal shop accounts cannot open Supreme Admin.
+      </div>
+      <a href="/" class="btn btn-outline btn-block" data-i18n="app_title">Khata Book</a>
+    </div>
+  </section>
+  {% else %}
+  <!-- ADMIN LOGIN VIEW -->
+  <section id="admin-login-view" class="auth-section">
+    <div class="card">
+      <h2 class="section-title" style="margin-bottom:12px;" data-i18n="admin_login_title">Supreme Admin Sign In</h2>
+
+      <div id="admin-disabled-box" class="alert-box alert-error {% if admin_enabled %}hidden{% endif %}" data-i18n="admin_disabled_msg">
+        Admin login is disabled. Set SUPREME_ADMIN_USER and SUPREME_ADMIN_PASS in .env.
+      </div>
+      <div id="admin-auth-error" class="alert-box alert-error hidden"></div>
+
+      <form id="admin-login-form" class="{% if not admin_enabled %}hidden{% endif %}">
+        <div class="field-group">
+          <label for="admin-username" data-i18n="username_label">Username</label>
+          <input id="admin-username" type="text" required autocomplete="username" />
+        </div>
+        <div class="field-group">
+          <label for="admin-password" data-i18n="password_label">Password</label>
+          <input id="admin-password" type="password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" data-i18n="admin_login_btn">Sign In</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ADMIN SHELL -->
+  <div id="admin-dashboard-view" class="app-shell hidden">
+    <div id="admin-sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="admin-side-navbar" class="side-navbar" aria-label="Admin Navigation">
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-admin-page="shops">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span data-i18n="admin_nav_shops">Shops</span>
+        </button>
+
+        <button type="button" id="admin-nav-messages-btn" class="nav-item" data-admin-page="messages">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span data-i18n="admin_nav_messages">Messages</span>
+          <span id="admin-unread-badge" class="nav-badge hidden">0</span>
+        </button>
+      </nav>
+      <div class="nav-footer">
+        <div id="admin-user-label" class="muted-text" style="font-size:0.82rem;"></div>
+      </div>
+    </aside>
+
+    <main class="main-workspace">
+      <div class="workspace-inner">
+        <!-- ADMIN SHOPS PAGE -->
+        <section id="admin-page-shops">
+          <div class="kpi-grid-2">
+            <div class="card" style="margin-bottom:0;">
+              <div class="kpi-grid-2" style="margin-bottom:0;">
+                <div class="kpi-card">
+                  <div class="kpi-label" data-i18n="admin_total_shops">Total Shops</div>
+                  <div id="admin-sum-total" class="kpi-value">0</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label" data-i18n="admin_open_shops">Open</div>
+                  <div id="admin-sum-open" class="kpi-value text-lena">0</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label" data-i18n="admin_closed_shops">Closed</div>
+                  <div id="admin-sum-closed" class="kpi-value text-dena">0</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label" data-i18n="admin_unpaid_shops">Unpaid</div>
+                  <div id="admin-sum-unpaid" class="kpi-value" style="color:var(--warning);">0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="section-header" style="margin-bottom:6px;">
+                <strong data-i18n="admin_chart_title">Paid vs. Unpaid Shops</strong>
+                <span id="admin-paid-share-label" class="muted-text"></span>
+              </div>
+              <canvas id="admin-paid-chart" width="380" height="170" style="width:100%;height:170px;display:block;"></canvas>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="field-group">
+              <label for="admin-search" data-i18n="admin_search_label">Search Shops</label>
+              <input id="admin-search" type="search" data-i18n-placeholder="admin_search_ph" placeholder="Shop name, owner, city, or phone" />
+            </div>
+            <div id="admin-filter-pills" class="admin-filter-pills">
+              <button type="button" class="filter-chip active" data-filter="all" data-i18n="admin_filter_all">All Shops</button>
+              <button type="button" class="filter-chip" data-filter="unpaid" data-i18n="admin_filter_unpaid">Unpaid</button>
+              <button type="button" class="filter-chip" data-filter="due_soon" data-i18n="admin_filter_due_soon">Due Soon / Late</button>
+              <button type="button" class="filter-chip" data-filter="open" data-i18n="admin_filter_open">Open</button>
+              <button type="button" class="filter-chip" data-filter="closed" data-i18n="admin_filter_closed">Closed</button>
+            </div>
+          </div>
+
+          <div id="admin-shops-list"></div>
+          <div id="admin-shops-empty" class="card ledger-empty hidden" data-i18n="admin_no_shops">
+            No shops match the selected filter.
+          </div>
+        </section>
+
+        <!-- ADMIN MESSAGES INBOX PAGE -->
+        <section id="admin-page-messages" class="hidden">
+          <div class="card">
+            <h2 class="section-title" style="margin-bottom:12px;" data-i18n="admin_inbox_title">Shop Messages Inbox</h2>
+            <div class="kpi-grid-2" style="margin-bottom:0;">
+              <div id="admin-threads-list" style="max-height:380px;overflow-y:auto;"></div>
+              <div>
+                <div id="admin-active-thread-title" class="muted-text" style="margin-bottom:8px;" data-i18n="admin_select_thread">
+                  Select a shop from the left to view and reply.
+                </div>
+                <div id="admin-inbox-thread" class="message-thread"></div>
+                <form id="admin-inbox-form" class="smart-input-row">
+                  <input id="admin-inbox-input" type="text" data-i18n-placeholder="message_ph" placeholder="Write a message..." />
+                  <button type="submit" class="btn btn-primary" data-i18n="send_message_btn">Send Message</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  {% endif %}
+
+  <!-- MODAL: Edit Plan -->
+  <div id="plan-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card card">
+      <div class="modal-header">
+        <h3 data-i18n="admin_plan_modal_title">Edit Monthly Plan</h3>
+        <button type="button" class="icon-close" data-close-modal="plan-modal" aria-label="Close">&times;</button>
+      </div>
+      <div id="plan-modal-error" class="alert-box alert-error hidden"></div>
+      <form id="plan-modal-form">
+        <input type="hidden" id="plan-shop-id" value="" />
+        <div class="field-group">
+          <label for="plan-name-input" data-i18n="admin_plan_name_label">Plan Name *</label>
+          <input id="plan-name-input" type="text" required />
+        </div>
+        <div class="field-group">
+          <label for="plan-amount-input" data-i18n="admin_plan_amount_label">Monthly Fee (PKR) *</label>
+          <input id="plan-amount-input" type="text" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="plan-modal" data-i18n="cancel_btn">Cancel</button>
+          <button type="submit" class="btn btn-primary" data-i18n="admin_save_plan_btn">Save Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm Admin Action -->
+  <div id="admin-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card card">
+      <div class="modal-header">
+        <h3 data-i18n="admin_confirm_title">Confirm Action</h3>
+        <button type="button" class="icon-close" data-close-modal="admin-confirm-modal" aria-label="Close">&times;</button>
+      </div>
+      <p id="admin-confirm-text" style="margin:6px 0 12px;"></p>
+      <div id="admin-confirm-error" class="alert-box alert-error hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="admin-confirm-modal" data-i18n="cancel_btn">Cancel</button>
+        <button type="button" id="admin-confirm-ok-btn" class="btn btn-primary" data-i18n="admin_confirm_btn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  {% if not forbidden %}
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+  {% endif %}
+</body>
+</html>

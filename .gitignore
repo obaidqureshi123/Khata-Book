@@ -1,0 +1,39 @@
+# Secrets and environment
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# SQLite databases and backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/
+backups/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Android / Capacitor build artifacts & signing keys (NEVER commit keys!)
+android_capacitor/node_modules/
+android_capacitor/android/.gradle/
+android_capacitor/android/build/
+android_capacitor/android/app/build/
+android_capacitor/android/local.properties
+*.jks
+*.keystore
+keystore.properties
+*.apk
+

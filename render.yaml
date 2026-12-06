@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: khata-book
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT run:app
+    healthCheckPath: /health
+    disk:
+      name: khata-sqlite-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: KHATA_DB_PATH
+        value: /data/khata_book.db
+      - key: BACKUP_DIR
+        value: /data/backups
+      - key: FORCE_HTTPS
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: SECRET_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_AUDIO_MODEL
+        value: gemini-3.5-flash
+      - key: GEMINI_TTS_MODEL
+        value: gemini-3.8-flash-tts
+      - key: SUPREME_ADMIN_USER
+        sync: false
+      - key: SUPREME_ADMIN_PASS
+        sync: false
